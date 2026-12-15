@@ -3,6 +3,38 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { askQuestion } = require('./rag');
 
+const port = Number(process.env.PORT || 3000);
+const deployed = process.env.RENDER === 'true' || process.env.NODE_ENV === 'production';
+const bindHost = deployed ? '0.0.0.0' : '127.0.0.1';
+const localHosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
+const origins = new Set([
+  'https://mhkhan.site',
+  'https://www.mhkhan.site',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]);
+if (process.env.RENDER_EXTERNAL_URL) origins.add(process.env.RENDER_EXTERNAL_URL);
+
+// Limit each client and cap total requests even when clients rotate addresses.
+const counts = new Map();
+let total = 0;
+setInterval(() => {
+  counts.clear();
+  total = 0;
+}, 60000).unref();
+
+function limited(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  const client = process.env.RENDER === 'true' && forwarded
+    ? forwarded.split(',').at(-1).trim()
+    : req.socket.remoteAddress;
+  const count = counts.get(client) || 0;
+  if (count >= 10 || total >= 60) return true;
+  counts.set(client, count + 1);
+  total++;
+  return false;
+}
+
 const site = path.resolve(__dirname, '../Mashrur Hossain Khan');
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -54,19 +86,40 @@ async function chat(req, res) {
       error: 'Enter a question of 1 to 1,000 characters.',
     });
   }
+  if (limited(req)) {
+    res.setHeader('Retry-After', '60');
+    return send(res, 429, { error: 'Please try again in a minute.' });
+  }
   send(res, 200, await askQuestion(question, { publicChat: true }));
 }
 
 async function handle(req, res) {
-  const host = req.headers.host;
-  if (
-    !['localhost:3000', '127.0.0.1:3000'].includes(host) ||
-    (req.headers.origin && req.headers.origin !== 'http://' + host)
-  ) {
+  if (!deployed && !localHosts.has(req.headers.host)) {
     return send(res, 403, { error: 'Local requests only.' });
   }
-  const url = new URL(req.url, 'http://localhost:3000');
-  if (url.pathname === '/api/chat') return chat(req, res);
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/health' && req.method === 'GET') {
+    return send(res, 200, { status: 'ok', service: 'Mashrur AI' });
+  }
+  if (url.pathname === '/api/chat') {
+    const origin = req.headers.origin;
+    res.setHeader('Vary', 'Origin');
+    if (origin) {
+      const allowed = deployed ? origins.has(origin) : origin === 'http://' + req.headers.host;
+      if (!allowed) return send(res, 403, { error: 'Origin not allowed.' });
+      res.setHeader('Access-Control-Allow-Origin', origin);
+    }
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '600',
+      });
+      return res.end();
+    }
+    return chat(req, res);
+  }
+  if (deployed) return send(res, 404, { error: 'Not found.' });
   if (!['GET', 'HEAD'].includes(req.method))
     return send(res, 405, { error: 'Use GET.' });
   try {
@@ -93,12 +146,16 @@ async function handle(req, res) {
   send(res, 404, { error: 'Not found.' });
 }
 
-http
-  .createServer((req, res) => {
-    handle(req, res).catch(() =>
-      send(res, 503, { error: 'Mashrur AI is unavailable. Please try again.' }),
-    );
-  })
-  .listen(3000, '127.0.0.1', () =>
-    console.log('Portfolio ready at http://localhost:3000'),
+const server = http.createServer((req, res) => {
+  handle(req, res).catch(() =>
+    send(res, 503, { error: 'Mashrur AI is unavailable. Please try again.' }),
   );
+});
+
+if (require.main === module) {
+  server.listen(port, bindHost, () =>
+    console.log(`Mashrur AI listening on ${bindHost}:${port}`),
+  );
+}
+
+module.exports = server;

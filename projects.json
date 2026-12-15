@@ -1,0 +1,30 @@
+[
+  {
+    "title": "Guesty → HubSpot CRM Integration",
+    "description": "Designed and implemented an end-to-end integration to synchronize guest, booking, and property data between Guesty and HubSpot. For White Villas, reservations become deals, guests become contacts, listings become property records, and messages become notes. Transformation, deduplication, logging, and retries keep the records in sync."
+  },
+  {
+    "title": "Microsoft Dynamics 365 → HubSpot CRM Migration",
+    "description": "Led a large-scale CRM migration involving 33,638+ records. Built Node.js-based automation pipelines for data transformation, mapping, validation, and synchronization to ensure a reliable migration into HubSpot."
+  },
+  {
+    "title": "HubSpot Marketplace App – Smart Phone Number Formatter",
+    "description": "Co-developed a HubSpot Marketplace app that formats contact phone numbers into standard formats such as E.164, international, and national formats. Built automation logic to normalize inconsistent phone number data inside HubSpot."
+  },
+  {
+    "title": "Amazona",
+    "description": "Built a MERN stack storefront where shoppers can search for products, browse categories and flash sales, and access their shopping cart."
+  },
+  {
+    "title": "Akij Motors Portfolio Website",
+    "description": "Worked on the first Akij Motors website sample while at Softronixs. After the UI/UX design phase, I handled the website implementation independently for the initial presentation to the Akij team."
+  },
+  {
+    "title": "Enterprise Java Applications",
+    "description": "Developed and deployed enterprise applications using Spring Boot. Worked with Apache Tomcat, Nginx, Docker, AWS services, and Azure AD SSO while optimizing SQL queries for better performance and maintainability."
+  },
+  {
+    "title": "MERN Stack Web Applications",
+    "description": "Built full-stack web applications using the MERN stack and MySQL. Worked on feature development, testing with Jest, logging with Winston, and deployment/hosting through cPanel environments."
+  }
+]
