@@ -1,0 +1,20 @@
+/extracted/
+/chunks.json
+/.extract-*/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+
+# Dependencies and local files
+node_modules/
+.DS_Store
+*.log
+
+# Private source documents and generated vectors
+/documents/
+/embeddings.json
